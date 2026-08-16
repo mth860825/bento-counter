@@ -1,0 +1,47 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bento Counter v5</title>
+<style>
+*{box-sizing:border-box}body{font-family:Arial,sans-serif;max-width:960px;margin:auto;padding:18px;background:#f5f5f5;color:#222}h1{margin:0 0 6px}.sub{color:#666}textarea{width:100%;min-height:430px;padding:14px;border:1px solid #ccc;border-radius:12px;font-size:16px;line-height:1.5}button{padding:12px 18px;border:0;border-radius:10px;margin:10px 6px 10px 0;font-size:16px}.primary{background:#222;color:white}.danger{background:#ddd}.section{background:white;padding:16px;border-radius:14px;margin-top:14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}.card{background:#fafafa;padding:14px;border-radius:12px;display:flex;justify-content:space-between;align-items:center}.name{font-weight:600}.count{font-size:30px;font-weight:bold}.total{font-size:21px;font-weight:bold;margin-top:12px;padding-top:12px;border-top:1px solid #ddd}.check{background:white;padding:14px;border-radius:14px;margin-top:12px}li{margin:5px 0}
+</style></head><body>
+<h1>🍱 Bento Counter v5</h1><p class="sub">自動按取餐時間分成「11:15 前」及「11:16 後」。T18@10:45am → 前；T20@11:16am → 後；11:35pm → 後。</p>
+<textarea id="notes" placeholder="直接貼完整訂單"></textarea><br><button class="primary" onclick="calculate()">自動計算</button><button class="danger" onclick="clearAll()">清除</button><div id="result"></div>
+<script>
+const bentos=[
+["Wagyu Sukiyaki Bento",["wagyu beef sukiyaki bento","wagyu sukiyaki bento","wagyu beef sukiyaki","wagyu sukiyaki","sukiyaki"]],
+["Traditional Grill Silver Cod Bento",["traditional grilled silver cod bento","traditional grill silver cod bento","traditional grilled sliver cod bento","traditional grill sliver cod bento","traditional grilled silver cod","traditional grill silver cod","traditional grilled sliver cod","traditional grill sliver cod","cod fish bento","silver cod bento","sliver cod bento"]],
+["Komiyaki – Wagyu Beef and Barbecued Eel Rice Bento",["komiyaki bento","komiyaki-wagyu beef and barbecued eel rice bento","komiyaki - wagyu beef and barbecued eel rice bento","komiyaki","barbecued eel rice bento","barbecued eel"]],
+["Suzukaze Bento",["suzukaze bento","suzukaze"]],["Vegetarian Bento",["vegetarian bento","vegetarian"]],
+["Kaiseki Bento",["kaiseki bento","kaiseki"]],["Teppanyaki Irodori Bento",["teppanyaki irodori bento","teppanyaki irodori","irodori bento"]],
+["Teppanyaki Beef Steak Bento",["teppanyaki beef steak bento","teppanyaki beef steak","beef steak bento"]]
+];
+function norm(s){return s.toLowerCase().replace(/[–—−]/g,"-").replace(/\s+/g," ").trim()}
+function parse(line){let m=line.match(/^\s*(\d+)\s*[x×]\s*(.+)$/i);return m?{q:+m[1],item:norm(m[2])}:null}
+function match(item){let best=null;bentos.forEach((b,i)=>b[1].forEach(k=>{k=norm(k);if(item.includes(k)&&(!best||k.length>best.k.length))best={i,k}}));return best}
+function mins(s){
+  const m=s.trim().match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)$/i);
+  if(!m)return null;
+  let h=Number(m[1]), n=Number(m[2]||0), a=m[3].toLowerCase();
+  if(h<1||h>12||n>59)return null;
+  if(a==="am"){ if(h===12)h=0; }
+  else { if(h!==12)h+=12; }
+  return h*60+n;
+}
+function getTime(line){
+  // Accept: T18@11:35pm / T18@ 11:35pm / T19@*10:15am*
+  const m=line.match(/\bT\s*\d+\s*@\s*\*?\s*(\d{1,2}(?::\d{2})?\s*(?:am|pm))\s*\*?/i);
+  return m?mins(m[1]):null;
+}
+function section(title,c,t){let h='<div class="section"><h2>'+title+'</h2><div class="grid">';bentos.forEach((b,i)=>h+='<div class="card"><div class="name">'+b[0]+'</div><div class="count">'+c[i]+'</div></div>');return h+'</div><div class="total">小計：'+t+' Bento Boxes</div></div>'}
+function calculate(){
+let before=Array(8).fill(0),after=Array(8).fill(0),bad=[],ok=[],time=null;
+document.getElementById("notes").value.split(/\r?\n/).forEach(raw=>{
+let line=raw.trim();if(!line)return;let tt=getTime(line);if(tt!==null)time=tt;if(/^\s*total\b/i.test(line))return;
+let p=parse(line);if(!p)return;let hit=match(p.item);if(!hit){bad.push(line);return}
+if(time===null){bad.push("未能判斷時間："+line);return}
+(time<676?before:after)[hit.i]+=p.q;ok.push((time<676?"11:15前":"11:16後")+"｜"+p.q+" × "+bentos[hit.i][0])
+});
+let sum=a=>a.reduce((x,y)=>x+y,0),bt=sum(before),at=sum(after),all=bt+at;
+let h=section("⏰ 11:15 前要拎",before,bt)+section("⏰ 11:16 後要拎",after,at)+'<div class="section"><div class="total">📦 全日總數：'+all+' Bento Boxes</div></div>';
+h+='<div class="check">'+(bad.length?'⚠️ 有 '+bad.length+' 行需要檢查：<ul>'+bad.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'✅ 所有便當訂單已識別並按時間分類。')+'</div><details class="section"><summary>已識別訂單</summary><ul>'+ok.map(x=>'<li>'+x+'</li>').join('')+'</ul></details>';
+document.getElementById("result").innerHTML=h}
+function clearAll(){document.getElementById("notes").value="";document.getElementById("result").innerHTML=""}
+</script></body></html>
