@@ -184,9 +184,11 @@
       const time=sectionTime(section);
       for(const rawLine of section.split(/\r?\n/)) {
         const line=rawLine.trim();
-        const itemMatch=line.match(/^\*?\s*(\d+(?:\s*\+\s*\d+)*)\s*\*?\s*(?:x|×)\s+(.+)$/i) || line.match(/^(.+?)\s+(?:x|×)\s*\*?(\d+(?:\s*\+\s*\d+)*)\*?\s*$/i);
+        const prefixMatch=line.match(/^\*?\s*(\d+(?:\s*\+\s*\d+)*)\s*\*?\s*(?:x|×)\s+(.+)$/i);
+        const suffixMatch=line.match(/^(.+?)\s+(?:x|×)\s*\*?(\d+(?:\s*\+\s*\d+)*)\*?\s*$/i);
+        const itemMatch=prefixMatch ? { qty:prefixMatch[1], description:prefixMatch[2] } : suffixMatch ? { qty:suffixMatch[2], description:suffixMatch[1] } : (!/total\s*[:：]/i.test(line) && findBento(line) ? { qty:"1", description:line } : null);
         if(!itemMatch || /total\s*[:：]/i.test(line)) continue;
-        const qty=quantityFrom(itemMatch[1]); const description=itemMatch[2];
+        const qty=quantityFrom(itemMatch.qty); const description=itemMatch.description;
         if(!qty) continue;
         const item=findBento(description);
         if(!item) { unrecognized.push(line); continue; }
