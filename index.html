@@ -62,11 +62,11 @@
     .custom-list { margin:12px 0 0; }
     .custom-line { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 0; border-bottom:1px dashed var(--line); font-size:14px; }
     .custom-line:last-child { border-bottom:0; }
-    .chip-list { display:flex; flex-wrap:wrap; gap:7px; margin:8px 0 12px; }
-    .chip { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line); border-radius:999px; background:#fffdf8; padding:5px 7px 5px 10px; color:var(--ink); font-size:12px; }
-    .chip.active { border-color:var(--brand); color:var(--brand); background:#fff0eb; font-weight:800; }
-    .chip-remove { width:20px; height:20px; border:0; border-radius:50%; background:#f7e5dc; color:var(--brand-dark); line-height:1; font-size:16px; padding:0; }
-    .chip-remove:active { transform:scale(.92); }
+    .alias-lines { display:grid; gap:7px; margin:8px 0 12px; }
+    .alias-entry { display:flex; align-items:center; justify-content:space-between; gap:8px; border:1px solid var(--line); border-radius:11px; background:#fffaf4; padding:7px 8px 7px 10px; font-size:12px; }
+    .alias-entry span { min-width:0; overflow-wrap:anywhere; }
+    .alias-delete { min-height:30px; border:1px solid #f2c6bd; border-radius:8px; background:#fff1ee; color:#a13726; padding:0 9px; font-size:12px; font-weight:800; white-space:nowrap; }
+    .alias-delete:active { transform:scale(.96); }
     .alias-line { align-items:flex-start; }
     .alias-line > div { min-width:0; flex:1; }
     .alias-label { display:block; font-weight:800; line-height:1.35; }
@@ -85,6 +85,7 @@
     .review pre { white-space:pre-wrap; word-break:break-word; margin:10px 0 0; color:#725944; font-family:inherit; font-size:13px; line-height:1.55; }
     .export-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
     .footer { margin-top:22px; text-align:center; color:var(--muted); font-size:12px; }
+    .version-stamp { display:inline-block; margin-top:5px; color:#24704d; font-weight:800; }
     .toast { position:fixed; left:50%; bottom:22px; z-index:10; transform:translate(-50%,140%); max-width:min(460px,calc(100vw - 32px)); border-radius:14px; padding:12px 15px; background:#213830; color:#fff; box-shadow:0 14px 34px rgba(0,0,0,.18); font-size:14px; font-weight:700; transition:transform .22s cubic-bezier(.23,1,.32,1); }
     .toast.show { transform:translate(-50%,0); }
     @media (max-width:760px) { .app { padding:16px 14px 38px; } .grid { grid-template-columns:1fr; } .hero { min-height:145px; padding:22px; } .total { font-size:56px; } .card { padding:16px; border-radius:20px; } .group-grid { grid-template-columns:1fr 1fr; } .row.mobile-stack { align-items:stretch; flex-direction:column; } .date-input { max-width:none; } }
@@ -117,7 +118,7 @@
 
       <aside>
         <section class="card">
-          <div class="section-heading"><div><h2>自訂便當設定</h2><p class="caption">新增種類，或為店員寫法加入關鍵字。以下顯示已加入的自訂關鍵字，可按 × 刪除。</p></div></div>
+          <div class="section-heading"><div><h2>自訂便當設定</h2><p class="caption">新增種類，或為店員寫法加入關鍵字。每個已加入的關鍵字都會在下方獨立顯示，按右側「刪除」即可取消。</p></div></div>
           <div class="row mobile-stack"><input class="grow" id="newBentoInput" placeholder="例如：Chicken Bento" /><button class="btn primary" id="addBentoBtn">新增種類</button></div>
           <div style="margin-top:14px"><label class="small" for="aliasTarget">關鍵字歸類至</label><select id="aliasTarget" style="margin-top:5px"></select></div>
           <div class="row mobile-stack" style="margin-top:10px"><input class="grow" id="newAliasInput" placeholder="例如：special beef" /><button class="btn secondary" id="addAliasBtn">加入關鍵字</button></div>
@@ -131,7 +132,7 @@
         <section class="card"><div class="section-heading"><div><h2>匯出每日統計</h2><p class="caption">PDF 會開啟預覽；Excel 會下載 .xlsx。</p></div></div><div class="export-grid"><button class="btn secondary" id="pdfBtn">▣ PDF／列印</button><button class="btn secondary" id="excelBtn">▤ Excel</button></div></section>
       </aside>
     </div>
-    <footer class="footer">所有文字及記錄只保存於本機瀏覽器。請定期匯出 Excel 作備份。</footer>
+    <footer class="footer">所有文字及記錄只保存於本機瀏覽器。請定期匯出 Excel 作備份。<br><span class="version-stamp">網站版功能版本：關鍵字可刪除・首頁不分享網址</span></footer>
   </main>
   <div class="toast" id="toast"></div>
 
@@ -212,7 +213,7 @@
     const list=$("resultsList"); list.innerHTML=""; catalog().forEach((item,index)=>{ const qty=a?.counts[item.id]||0; const li=document.createElement("li"); li.className="result"; li.innerHTML=`<div class="badge ${qty?"has":""}">${String(index+1).padStart(2,"0")}</div><div class="bento-name">${escapeHtml(item.label)}</div><div class="stepper"><button class="step" data-id="${item.id}" data-delta="-1" aria-label="減少">−</button><span class="qty">${qty}</span><button class="step" data-id="${item.id}" data-delta="1" aria-label="增加">+</button></div>`; list.appendChild(li); });
     list.querySelectorAll("button.step").forEach(btn=>btn.addEventListener("click",()=>adjust(btn.dataset.id,Number(btn.dataset.delta)))); $("detailsTitle").textContent=`${catalog().length} 款便當明細`;
     $("aliasTarget").innerHTML=catalog().map(item=>`<option value="${item.id}">${escapeHtml(item.label)}</option>`).join("");
-    const customList=$("customList"); customList.innerHTML=catalog().map(item=>{ const aliases=state.aliases[item.id]||[]; return `<div class="custom-line alias-line"><div><span class="alias-label">${escapeHtml(item.label)}</span>${aliases.length?`<div class="chip-list">${aliases.map((alias,index)=>`<span class="chip">${escapeHtml(alias)}<button class="chip-remove" type="button" data-delete-alias="${item.id}" data-alias-index="${index}" aria-label="刪除關鍵字 ${escapeHtml(alias)}">×</button></span>`).join("")}</div>`:`<p class="alias-empty">尚未加入自訂關鍵字</p>`}</div>${state.custom.some(custom=>custom.id===item.id)?`<button class="btn danger" data-delete="${item.id}">刪除種類</button>`:""}</div>`; }).join(""); customList.querySelectorAll("button[data-delete]").forEach(btn=>btn.addEventListener("click",()=>deleteBento(btn.dataset.delete))); customList.querySelectorAll("button[data-delete-alias]").forEach(btn=>btn.addEventListener("click",()=>deleteAlias(btn.dataset.deleteAlias,Number(btn.dataset.aliasIndex))));
+    const customList=$("customList"); customList.innerHTML=catalog().map(item=>{ const aliases=state.aliases[item.id]||[]; return `<div class="custom-line alias-line"><div><span class="alias-label">${escapeHtml(item.label)}</span>${aliases.length?`<div class="alias-lines">${aliases.map((alias,index)=>`<div class="alias-entry"><span>${escapeHtml(alias)}</span><button class="alias-delete" type="button" data-delete-alias="${item.id}" data-alias-index="${index}" aria-label="刪除關鍵字 ${escapeHtml(alias)}">刪除</button></div>`).join("")}</div>`:`<p class="alias-empty">尚未加入自訂關鍵字</p>`}</div>${state.custom.some(custom=>custom.id===item.id)?`<button class="btn danger" data-delete="${item.id}">刪除種類</button>`:""}</div>`; }).join(""); customList.querySelectorAll("button[data-delete]").forEach(btn=>btn.addEventListener("click",()=>deleteBento(btn.dataset.delete))); customList.querySelectorAll("button[data-delete-alias]").forEach(btn=>btn.addEventListener("click",()=>deleteAlias(btn.dataset.deleteAlias,Number(btn.dataset.aliasIndex))));
     const review=$("reviewCard"); review.classList.toggle("show",!!a?.unrecognizedLines.length); $("reviewLines").textContent=(a?.unrecognizedLines||[]).join("\n");
     const attention=$("attentionCard"); attention.classList.toggle("show",!!a?.earliestPickupTime); if(a?.earliestPickupTime) { $("earliestText").textContent=a.earliestPickupTime; $("earliestPill").textContent=a.earliestPickupTime; const sums={}; a.pickupLines.filter(x=>x.pickupTime===a.earliestPickupTime).forEach(x=>sums[x.bentoId]=(sums[x.bentoId]||0)+x.quantity); $("earliestItems").innerHTML=`<strong>最早時段便當</strong><br>${Object.entries(sums).map(([id,q])=>`${q} × ${escapeHtml(catalog().find(x=>x.id===id)?.label||id)}`).join("<br>")}`; renderGroup("before","beforeTotal","beforeItems"); renderGroup("after","afterTotal","afterItems"); }
   }
