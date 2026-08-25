@@ -1,47 +1,241 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bento Counter v5</title>
-<style>
-*{box-sizing:border-box}body{font-family:Arial,sans-serif;max-width:960px;margin:auto;padding:18px;background:#f5f5f5;color:#222}h1{margin:0 0 6px}.sub{color:#666}textarea{width:100%;min-height:430px;padding:14px;border:1px solid #ccc;border-radius:12px;font-size:16px;line-height:1.5}button{padding:12px 18px;border:0;border-radius:10px;margin:10px 6px 10px 0;font-size:16px}.primary{background:#222;color:white}.danger{background:#ddd}.section{background:white;padding:16px;border-radius:14px;margin-top:14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}.card{background:#fafafa;padding:14px;border-radius:12px;display:flex;justify-content:space-between;align-items:center}.name{font-weight:600}.count{font-size:30px;font-weight:bold}.total{font-size:21px;font-weight:bold;margin-top:12px;padding-top:12px;border-top:1px solid #ddd}.check{background:white;padding:14px;border-radius:14px;margin-top:12px}li{margin:5px 0}
-</style></head><body>
-<h1>🍱 Bento Counter v5</h1><p class="sub">自動按取餐時間分成「11:15 前」及「11:16 後」。T18@10:45am → 前；T20@11:16am → 後；11:35pm → 後。</p>
-<textarea id="notes" placeholder="直接貼完整訂單"></textarea><br><button class="primary" onclick="calculate()">自動計算</button><button class="danger" onclick="clearAll()">清除</button><div id="result"></div>
+<!doctype html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#A63D2E" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="便當統計" />
+  <title>Bento Counter｜便當統計</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root { --ink:#1d3029; --muted:#68756f; --paper:#fffaf3; --card:#fffdf9; --line:#e8ddd0; --brand:#a63d2e; --brand-dark:#7b2a20; --mint:#eef7f0; --warning:#a35d00; --shadow:0 12px 34px rgba(87,53,35,.09); }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC",Arial,sans-serif; color:var(--ink); background:linear-gradient(180deg,#fffaf3 0,#fff7ed 40%,#fbf6ef 100%); }
+    button,input,textarea,select { font:inherit; }
+    button { cursor:pointer; }
+    .app { max-width:1050px; margin:0 auto; padding:22px 18px 50px; }
+    .topbar { display:flex; justify-content:space-between; align-items:center; gap:16px; margin:8px 0 20px; }
+    .eyebrow { color:var(--brand); font-weight:800; font-size:12px; letter-spacing:.16em; margin:0 0 4px; }
+    h1 { margin:0; font-size:clamp(29px,5vw,42px); letter-spacing:-.04em; }
+    .brand-mark { width:54px; height:54px; display:grid; place-items:center; border-radius:17px; background:var(--brand); color:white; font-size:28px; box-shadow:0 8px 20px rgba(166,61,46,.23); }
+    .hero { display:flex; justify-content:space-between; align-items:center; gap:16px; min-height:165px; padding:26px; border-radius:28px; color:white; background:var(--brand); box-shadow:var(--shadow); }
+    .hero p { margin:0; color:#fff7ef; font-weight:700; }
+    .total { font-size:64px; line-height:1; font-weight:850; letter-spacing:-.06em; margin:8px 0; }
+    .hero-icon { width:78px; height:78px; display:grid; place-items:center; border-radius:24px; background:rgba(255,255,255,.13); font-size:36px; }
+    .grid { display:grid; grid-template-columns:1.18fr .82fr; gap:18px; margin-top:18px; }
+    .card { background:rgba(255,253,249,.96); border:1px solid var(--line); border-radius:24px; padding:20px; box-shadow:0 7px 22px rgba(87,53,35,.045); }
+    .card + .card { margin-top:18px; }
+    .section-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:14px; }
+    h2 { margin:0; font-size:20px; letter-spacing:-.02em; }
+    .caption, .small { margin:4px 0 0; color:var(--muted); font-size:13px; line-height:1.45; }
+    textarea, input, select { width:100%; border:1px solid var(--line); border-radius:14px; background:#fffdf8; color:var(--ink); padding:12px; outline:none; transition:border .16s, box-shadow .16s; }
+    textarea:focus,input:focus,select:focus { border-color:var(--brand); box-shadow:0 0 0 3px rgba(166,61,46,.12); }
+    textarea { min-height:250px; resize:vertical; line-height:1.55; }
+    .row { display:flex; gap:10px; align-items:center; }
+    .row.wrap { flex-wrap:wrap; }
+    .grow { flex:1; min-width:0; }
+    .count { color:var(--muted); font-size:13px; }
+    .btn { min-height:42px; border:0; border-radius:13px; padding:0 14px; display:inline-flex; align-items:center; justify-content:center; gap:7px; font-weight:800; transition:transform .16s ease,opacity .16s ease; }
+    .btn:active { transform:scale(.97); }
+    .btn.primary { background:var(--brand); color:#fff; }
+    .btn.secondary { background:#fff8ef; color:var(--ink); border:1px solid var(--line); }
+    .btn.mint { background:var(--mint); color:#216146; border:1px solid #cde5d2; }
+    .btn.danger { background:#fff1ee; color:#a13726; border:1px solid #f2c6bd; }
+    .btn.full { width:100%; margin-top:12px; }
+    .notice { min-height:21px; margin:10px 0 0; color:#24704d; font-weight:700; font-size:13px; line-height:1.4; }
+    .notice.warn { color:var(--warning); }
+    .web-note { display:flex; gap:12px; align-items:flex-start; margin:18px 0; padding:16px; background:var(--mint); border:1px solid #cfe5d4; border-radius:19px; }
+    .web-note .icon { font-size:22px; }
+    .web-note strong { display:block; margin-bottom:4px; }
+    .attention { display:none; }
+    .attention.show { display:block; }
+    .earliest { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+    .time-pill { white-space:nowrap; color:#fff; background:var(--brand); border-radius:14px; font-weight:850; padding:9px 12px; font-size:18px; }
+    .item-lines { margin:11px 0 0; padding:10px 12px; border-radius:12px; background:#fff9ef; color:var(--muted); font-size:13px; line-height:1.55; }
+    .group-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px; }
+    .group { padding:14px; border:1px solid var(--line); border-radius:17px; background:#fffdf8; }
+    .group-title { font-size:13px; font-weight:850; }
+    .group-total { color:var(--brand); font-size:29px; font-weight:850; margin:4px 0; }
+    .group p { margin:5px 0; color:var(--muted); font-size:13px; line-height:1.45; }
+    .date-input { max-width:170px; }
+    .status-box { display:none; margin-top:12px; padding:10px 12px; border-radius:12px; background:var(--mint); color:#216146; font-size:13px; font-weight:700; }
+    .status-box.show { display:block; }
+    .custom-list { margin:12px 0 0; }
+    .custom-line { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 0; border-bottom:1px dashed var(--line); font-size:14px; }
+    .custom-line:last-child { border-bottom:0; }
+    .chip-list { display:flex; flex-wrap:wrap; gap:7px; margin:8px 0 12px; }
+    .chip { border:1px solid var(--line); border-radius:999px; background:#fffdf8; padding:7px 10px; color:var(--ink); font-size:12px; }
+    .chip.active { border-color:var(--brand); color:var(--brand); background:#fff0eb; font-weight:800; }
+    .results { margin:0; padding:0; list-style:none; }
+    .result { display:grid; grid-template-columns:40px 1fr auto; gap:12px; align-items:center; padding:12px 0; border-bottom:1px solid var(--line); }
+    .result:last-child { border-bottom:0; }
+    .badge { width:34px; height:34px; display:grid; place-items:center; border-radius:11px; background:#fff5ea; color:var(--brand); font-size:12px; font-weight:850; }
+    .badge.has { background:var(--brand); color:#fff; }
+    .bento-name { font-weight:750; line-height:1.35; }
+    .stepper { display:flex; align-items:center; gap:7px; }
+    .step { width:34px; height:34px; border:1px solid var(--line); border-radius:11px; background:#fffdf8; color:var(--brand); font-size:21px; font-weight:800; }
+    .qty { min-width:34px; padding:7px 8px; border-radius:10px; text-align:center; background:#fff0eb; color:var(--brand); font-weight:850; }
+    .review { display:none; border-color:#e9bd7e; background:#fff9ef; }
+    .review.show { display:block; }
+    .review pre { white-space:pre-wrap; word-break:break-word; margin:10px 0 0; color:#725944; font-family:inherit; font-size:13px; line-height:1.55; }
+    .export-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .footer { margin-top:22px; text-align:center; color:var(--muted); font-size:12px; }
+    .toast { position:fixed; left:50%; bottom:22px; z-index:10; transform:translate(-50%,140%); max-width:min(460px,calc(100vw - 32px)); border-radius:14px; padding:12px 15px; background:#213830; color:#fff; box-shadow:0 14px 34px rgba(0,0,0,.18); font-size:14px; font-weight:700; transition:transform .22s cubic-bezier(.23,1,.32,1); }
+    .toast.show { transform:translate(-50%,0); }
+    @media (max-width:760px) { .app { padding:16px 14px 38px; } .grid { grid-template-columns:1fr; } .hero { min-height:145px; padding:22px; } .total { font-size:56px; } .card { padding:16px; border-radius:20px; } .group-grid { grid-template-columns:1fr 1fr; } .row.mobile-stack { align-items:stretch; flex-direction:column; } .date-input { max-width:none; } }
+    @media (max-width:420px) { .result { grid-template-columns:34px 1fr; } .stepper { grid-column:2; } .hero-icon { width:62px; height:62px; font-size:28px; } }
+    @media print { body { background:#fff; } .no-print,.topbar .brand-mark,.web-note,.btn,.stepper,.footer { display:none !important; } .app { max-width:none; padding:0; } .card,.hero { box-shadow:none; break-inside:avoid; } .hero { min-height:0; } }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar"><div><p class="eyebrow">ORDER HELPER</p><h1>便當統計</h1></div><div class="brand-mark" aria-hidden="true">🍱</div></header>
+    <section class="hero"><div><p>本次便當總數</p><div class="total" id="totalCount">0</div><p id="matchedHint">尚未開始統計</p></div><div class="hero-icon" aria-hidden="true">▣</div></section>
+
+    <div class="grid">
+      <section>
+        <section class="card">
+          <div class="section-heading"><div><h2>訂單文字</h2><p class="caption">支援「2x 品項」、「品項 x 2」及 17+1+1 數量。</p></div><button class="btn secondary" id="clearBtn">清除</button></div>
+          <textarea id="orderText" placeholder="從 WhatsApp 複製訂單後，在此貼上…"></textarea>
+          <div class="row" style="margin-top:10px"><span class="count grow" id="charCount">0 個字元</span><button class="btn secondary" id="pasteBtn">📋 從剪貼簿貼上</button></div>
+          <button class="btn primary full" id="analyzeBtn">▦ 分析訂單</button><div class="notice" id="notice">貼上 WhatsApp 訂單文字後，按「分析訂單」。</div>
+        </section>
+
+        <section class="web-note no-print"><div class="icon">🌐</div><div class="grow"><strong>網頁版：可直接分享目前網址</strong><div class="small">iPhone 用 Safari 開啟後，按「分享」→「加入主畫面」，即可像 App 一樣使用。</div><div class="row wrap" style="margin-top:10px"><button class="btn secondary" id="copyLinkBtn">⧉ 複製網址</button><button class="btn primary" id="shareLinkBtn">⇧ 分享網址</button></div></div></section>
+
+        <section class="card attention" id="attentionCard"><div class="earliest"><div><h2>🔔 留意</h2><p class="caption">最早取貨：<span id="earliestText">—</span></p><div class="item-lines" id="earliestItems"></div></div><div class="time-pill" id="earliestPill">—</div></div><div class="group-grid"><div class="group"><div class="group-title">11:15 前取貨</div><div class="group-total" id="beforeTotal">0 個</div><div id="beforeItems"></div></div><div class="group"><div class="group-title">11:16 後取貨</div><div class="group-total" id="afterTotal">0 個</div><div id="afterItems"></div></div></div></section>
+
+        <section class="card">
+          <div class="section-heading"><div><h2>每日記錄</h2><p class="caption">同一部裝置、同一個瀏覽器可保存及載入日期記錄。</p></div></div>
+          <div class="row mobile-stack"><button class="btn secondary" id="previousDayBtn">‹ 上一日</button><input class="date-input grow" id="dateInput" type="date" /><button class="btn secondary" id="nextDayBtn">下一日 ›</button></div>
+          <div class="row mobile-stack" style="margin-top:10px"><button class="btn secondary grow" id="loadDateBtn">載入日期</button><button class="btn primary grow" id="saveDateBtn">保存今日</button></div><div class="status-box" id="dateStatus"></div>
+        </section>
+      </section>
+
+      <aside>
+        <section class="card">
+          <div class="section-heading"><div><h2>自訂便當設定</h2><p class="caption">新增種類，或為店員寫法加入關鍵字。</p></div></div>
+          <div class="row mobile-stack"><input class="grow" id="newBentoInput" placeholder="例如：Chicken Bento" /><button class="btn primary" id="addBentoBtn">新增種類</button></div>
+          <div style="margin-top:14px"><label class="small" for="aliasTarget">關鍵字歸類至</label><select id="aliasTarget" style="margin-top:5px"></select></div>
+          <div class="row mobile-stack" style="margin-top:10px"><input class="grow" id="newAliasInput" placeholder="例如：special beef" /><button class="btn secondary" id="addAliasBtn">加入關鍵字</button></div>
+          <div class="status-box" id="customStatus"></div><div class="custom-list" id="customList"></div>
+        </section>
+
+        <section class="card"><div class="section-heading"><div><h2 id="detailsTitle">8 款便當明細</h2><p class="caption">可按 +/- 手動修正數量。</p></div></div><ul class="results" id="resultsList"></ul></section>
+
+        <section class="card review" id="reviewCard"><h2 style="color:#a35d00">⚠ 需要覆核的文字</h2><p class="caption">以下行未能歸類，請檢查名稱或數量。</p><pre id="reviewLines"></pre></section>
+
+        <section class="card"><div class="section-heading"><div><h2>匯出每日統計</h2><p class="caption">PDF 會開啟預覽；Excel 會下載 .xlsx。</p></div></div><div class="export-grid"><button class="btn secondary" id="pdfBtn">▣ PDF／列印</button><button class="btn secondary" id="excelBtn">▤ Excel</button></div></section>
+      </aside>
+    </div>
+    <footer class="footer">所有文字及記錄只保存於本機瀏覽器。請定期匯出 Excel 作備份。</footer>
+  </main>
+  <div class="toast" id="toast"></div>
+
 <script>
-const bentos=[
-["Wagyu Sukiyaki Bento",["wagyu beef sukiyaki bento","wagyu sukiyaki bento","wagyu beef sukiyaki","wagyu sukiyaki","sukiyaki"]],
-["Traditional Grill Silver Cod Bento",["traditional grilled silver cod bento","traditional grill silver cod bento","traditional grilled sliver cod bento","traditional grill sliver cod bento","traditional grilled silver cod","traditional grill silver cod","traditional grilled sliver cod","traditional grill sliver cod","cod fish bento","silver cod bento","sliver cod bento"]],
-["Komiyaki – Wagyu Beef and Barbecued Eel Rice Bento",["komiyaki bento","komiyaki-wagyu beef and barbecued eel rice bento","komiyaki - wagyu beef and barbecued eel rice bento","komiyaki","barbecued eel rice bento","barbecued eel"]],
-["Suzukaze Bento",["suzukaze bento","suzukaze"]],["Vegetarian Bento",["vegetarian bento","vegetarian"]],
-["Kaiseki Bento",["kaiseki bento","kaiseki"]],["Teppanyaki Irodori Bento",["teppanyaki irodori bento","teppanyaki irodori","irodori bento"]],
-["Teppanyaki Beef Steak Bento",["teppanyaki beef steak bento","teppanyaki beef steak","beef steak bento"]]
-];
-function norm(s){return s.toLowerCase().replace(/[–—−]/g,"-").replace(/\s+/g," ").trim()}
-function parse(line){let m=line.match(/^\s*(\d+)\s*[x×]\s*(.+)$/i);return m?{q:+m[1],item:norm(m[2])}:null}
-function match(item){let best=null;bentos.forEach((b,i)=>b[1].forEach(k=>{k=norm(k);if(item.includes(k)&&(!best||k.length>best.k.length))best={i,k}}));return best}
-function mins(s){
-  const m=s.trim().match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)$/i);
-  if(!m)return null;
-  let h=Number(m[1]), n=Number(m[2]||0), a=m[3].toLowerCase();
-  if(h<1||h>12||n>59)return null;
-  if(a==="am"){ if(h===12)h=0; }
-  else { if(h!==12)h+=12; }
-  return h*60+n;
-}
-function getTime(line){
-  // Accept: T18@11:35pm / T18@ 11:35pm / T19@*10:15am*
-  const m=line.match(/\bT\s*\d+\s*@\s*\*?\s*(\d{1,2}(?::\d{2})?\s*(?:am|pm))\s*\*?/i);
-  return m?mins(m[1]):null;
-}
-function section(title,c,t){let h='<div class="section"><h2>'+title+'</h2><div class="grid">';bentos.forEach((b,i)=>h+='<div class="card"><div class="name">'+b[0]+'</div><div class="count">'+c[i]+'</div></div>');return h+'</div><div class="total">小計：'+t+' Bento Boxes</div></div>'}
-function calculate(){
-let before=Array(8).fill(0),after=Array(8).fill(0),bad=[],ok=[],time=null;
-document.getElementById("notes").value.split(/\r?\n/).forEach(raw=>{
-let line=raw.trim();if(!line)return;let tt=getTime(line);if(tt!==null)time=tt;if(/^\s*total\b/i.test(line))return;
-let p=parse(line);if(!p)return;let hit=match(p.item);if(!hit){bad.push(line);return}
-if(time===null){bad.push("未能判斷時間："+line);return}
-(time<676?before:after)[hit.i]+=p.q;ok.push((time<676?"11:15前":"11:16後")+"｜"+p.q+" × "+bentos[hit.i][0])
-});
-let sum=a=>a.reduce((x,y)=>x+y,0),bt=sum(before),at=sum(after),all=bt+at;
-let h=section("⏰ 11:15 前要拎",before,bt)+section("⏰ 11:16 後要拎",after,at)+'<div class="section"><div class="total">📦 全日總數：'+all+' Bento Boxes</div></div>';
-h+='<div class="check">'+(bad.length?'⚠️ 有 '+bad.length+' 行需要檢查：<ul>'+bad.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'✅ 所有便當訂單已識別並按時間分類。')+'</div><details class="section"><summary>已識別訂單</summary><ul>'+ok.map(x=>'<li>'+x+'</li>').join('')+'</ul></details>';
-document.getElementById("result").innerHTML=h}
-function clearAll(){document.getElementById("notes").value="";document.getElementById("result").innerHTML=""}
-</script></body></html>
+(() => {
+  const STORAGE = { records: "bento-html:records:v1", custom: "bento-html:custom:v1", aliases: "bento-html:aliases:v1", last: "bento-html:last:v1" };
+  const DEFAULT_CATALOG = [
+    { id:"wagyu-sukiyaki", label:"Wagyu Sukiyaki Bento", aliases:["wagyu beef sukiyaki bento","wagyu sukiyaki bento","beef sukiyaki bento","sukiyaki bento"] },
+    { id:"silver-cod", label:"Traditional Grill Silver Cod Bento", aliases:["traditional grill silver cod bento","traditional grilled silver cod bento","traditional grill sliver cod bento","traditional grilled sliver cod bento","silver cod bento","cod fish bento","cod bento"] },
+    { id:"komiyaki", label:"Komiyaki – Wagyu Beef & Barbecued Eel Rice Bento", aliases:["komiyaki-wagyu beef and barbecued eel rice bento","komiyaki wagyu beef and barbecued eel rice bento","komiyaki bento","beef & bbq eel bento","beef and bbq eel bento","wagyu beef and barbecued eel rice bento"] },
+    { id:"suzukaze", label:"Suzukaze Bento", aliases:["suzukaze bento","sakura bento","moniji bento"] },
+    { id:"vegetarian", label:"Vegetarian Bento", aliases:["vegetarian bento","vegetarian"] },
+    { id:"kaiseki", label:"Kaiseki Bento", aliases:["kaiseki bento"] },
+    { id:"irodori", label:"Teppanyaki Irodori Bento", aliases:["teppanyaki irodori bento","irodori bento"] },
+    { id:"beef-steak", label:"Teppanyaki Beef Steak Bento", aliases:["teppanyaki beef steak bento","beef steak bento"] }
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const safeJson = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key) || "") ?? fallback; } catch { return fallback; } };
+  const dateKey = (date = new Date()) => date.toISOString().slice(0,10);
+  const state = { custom: safeJson(STORAGE.custom, []), aliases: safeJson(STORAGE.aliases, {}), records: safeJson(STORAGE.records, {}), input:"", analysis:null, selectedDate:dateKey() };
+
+  function normalize(value) { return String(value || "").normalize("NFKC").toLowerCase().replace(/[–—-]/g," ").replace(/[^a-z0-9+&\s]/g," ").replace(/\s+/g," ").trim(); }
+  function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, (char) => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"})[char]); }
+  function catalog() { return [...DEFAULT_CATALOG, ...state.custom]; }
+  function setNotice(message, warning=false) { const el=$("notice"); el.textContent=message; el.className=`notice${warning?" warn":""}`; }
+  function toast(message) { const el=$("toast"); el.textContent=message; el.classList.add("show"); clearTimeout(toast.timer); toast.timer=setTimeout(()=>el.classList.remove("show"),3200); }
+  function persistSettings() { localStorage.setItem(STORAGE.custom, JSON.stringify(state.custom)); localStorage.setItem(STORAGE.aliases, JSON.stringify(state.aliases)); }
+  function quantityFrom(value) { const expression=String(value).replace(/\*/g,"").replace(/\s/g,""); if(!/^\d+(?:\+\d+)*$/.test(expression)) return 0; return expression.split("+").reduce((sum,n)=>sum+Number(n),0); }
+  function parseTime(text) {
+    const match=String(text).match(/(?:T\s*\d+\s*@\s*)?(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)/i);
+    if(!match) return null;
+    let hour=Number(match[1]), minute=Number(match[2]||0); const ampm=match[3].toLowerCase().replace(/\./g,"");
+    if(ampm==="pm" && hour<12) hour+=12; if(ampm==="am" && hour===12) hour=0;
+    return { minutes:hour*60+minute, display:`${String(hour).padStart(2,"0")}:${String(minute).padStart(2,"0")}` };
+  }
+  function sectionTime(section) { for (const line of section.split(/\r?\n/).slice(0,5)) { const t=parseTime(line); if(t) return t; } return null; }
+  function findBento(description) {
+    const haystack=normalize(description); let best=null;
+    for(const item of catalog()) {
+      const aliases=[item.label,...(item.aliases||[]),...(state.aliases[item.id]||[])].map(normalize).filter(Boolean);
+      for(const alias of aliases) if(haystack.includes(alias) && (!best || alias.length>best.alias.length)) best={ item, alias };
+    }
+    return best?.item || null;
+  }
+  function parseOrder(input) {
+    const counts=Object.fromEntries(catalog().map(item=>[item.id,0])); const pickupLines=[]; const unrecognized=[]; let matched=0;
+    const sections=input.split(/(?=^\s*T\s*\d+\s*@)/gim).filter(Boolean);
+    const sourceSections=sections.length?sections:[input];
+    for(const section of sourceSections) {
+      const time=sectionTime(section);
+      for(const rawLine of section.split(/\r?\n/)) {
+        const line=rawLine.trim();
+        const itemMatch=line.match(/^\*?\s*(\d+(?:\s*\+\s*\d+)*)\s*\*?\s*(?:x|×)\s+(.+)$/i) || line.match(/^(.+?)\s+(?:x|×)\s*\*?(\d+(?:\s*\+\s*\d+)*)\*?\s*$/i);
+        if(!itemMatch || /total\s*[:：]/i.test(line)) continue;
+        const qty=quantityFrom(itemMatch[1]); const description=itemMatch[2];
+        if(!qty) continue;
+        const item=findBento(description);
+        if(!item) { unrecognized.push(line); continue; }
+        counts[item.id]=(counts[item.id]||0)+qty; matched++;
+        if(time) pickupLines.push({ bentoId:item.id, quantity:qty, pickupTime:time.display, minutes:time.minutes, group:time.minutes<=675?"before":"after" });
+      }
+    }
+    const total=Object.values(counts).reduce((a,b)=>a+b,0); const earliest=pickupLines.length?pickupLines.reduce((a,b)=>a.minutes<=b.minutes?a:b):null;
+    return { counts, total, matchedLines:matched, unrecognizedLines:unrecognized, pickupLines, earliestPickupTime:earliest?.pickupTime||null, processedAt:new Date().toISOString() };
+  }
+  function analyze() {
+    state.input=$("orderText").value; if(!state.input.trim()) { setNotice("請先貼上或輸入訂單文字。",true); return; }
+    state.analysis=parseOrder(state.input); persistCurrent(); render();
+    setNotice(state.analysis.total?`已統計 ${state.analysis.total} 個便當${state.analysis.unrecognizedLines.length?`；另有 ${state.analysis.unrecognizedLines.length} 行需要覆核。`:"，全部品項均已辨識。"}`:"未找到可辨識的便當品項，請核對名稱或數量。", !state.analysis.total);
+  }
+  function persistCurrent() { if(!state.analysis) return; state.records[state.selectedDate]={ input:state.input, analysis:state.analysis }; localStorage.setItem(STORAGE.records,JSON.stringify(state.records)); localStorage.setItem(STORAGE.last,JSON.stringify({input:state.input,analysis:state.analysis,date:state.selectedDate})); }
+  function groupItems(group) { const sums={}; (state.analysis?.pickupLines||[]).filter(x=>x.group===group).forEach(x=>sums[x.bentoId]=(sums[x.bentoId]||0)+x.quantity); return Object.entries(sums).map(([id,quantity])=>({ item:catalog().find(x=>x.id===id),quantity })).filter(x=>x.item); }
+  function render() {
+    const a=state.analysis; $("totalCount").textContent=a?a.total:"0"; $("matchedHint").textContent=a?`${a.matchedLines} 行已辨識`:"尚未開始統計"; $("charCount").textContent=`${$("orderText").value.length} 個字元`;
+    const list=$("resultsList"); list.innerHTML=""; catalog().forEach((item,index)=>{ const qty=a?.counts[item.id]||0; const li=document.createElement("li"); li.className="result"; li.innerHTML=`<div class="badge ${qty?"has":""}">${String(index+1).padStart(2,"0")}</div><div class="bento-name">${escapeHtml(item.label)}</div><div class="stepper"><button class="step" data-id="${item.id}" data-delta="-1" aria-label="減少">−</button><span class="qty">${qty}</span><button class="step" data-id="${item.id}" data-delta="1" aria-label="增加">+</button></div>`; list.appendChild(li); });
+    list.querySelectorAll("button.step").forEach(btn=>btn.addEventListener("click",()=>adjust(btn.dataset.id,Number(btn.dataset.delta)))); $("detailsTitle").textContent=`${catalog().length} 款便當明細`;
+    $("aliasTarget").innerHTML=catalog().map(item=>`<option value="${item.id}">${escapeHtml(item.label)}</option>`).join("");
+    const customList=$("customList"); customList.innerHTML=state.custom.length?state.custom.map(item=>`<div class="custom-line"><span>${escapeHtml(item.label)}</span><button class="btn danger" data-delete="${item.id}">刪除</button></div>`).join(""):"<p class=\"small\">尚未新增自訂便當種類</p>"; customList.querySelectorAll("button[data-delete]").forEach(btn=>btn.addEventListener("click",()=>deleteBento(btn.dataset.delete)));
+    const review=$("reviewCard"); review.classList.toggle("show",!!a?.unrecognizedLines.length); $("reviewLines").textContent=(a?.unrecognizedLines||[]).join("\n");
+    const attention=$("attentionCard"); attention.classList.toggle("show",!!a?.earliestPickupTime); if(a?.earliestPickupTime) { $("earliestText").textContent=a.earliestPickupTime; $("earliestPill").textContent=a.earliestPickupTime; const sums={}; a.pickupLines.filter(x=>x.pickupTime===a.earliestPickupTime).forEach(x=>sums[x.bentoId]=(sums[x.bentoId]||0)+x.quantity); $("earliestItems").innerHTML=`<strong>最早時段便當</strong><br>${Object.entries(sums).map(([id,q])=>`${q} × ${escapeHtml(catalog().find(x=>x.id===id)?.label||id)}`).join("<br>")}`; renderGroup("before","beforeTotal","beforeItems"); renderGroup("after","afterTotal","afterItems"); }
+  }
+  function renderGroup(group,totalId,itemsId) { const rows=groupItems(group); const total=rows.reduce((s,x)=>s+x.quantity,0); $(totalId).textContent=`${total} 個`; $(itemsId).innerHTML=rows.length?rows.map(x=>`<p>${x.quantity} × ${escapeHtml(x.item.label)}</p>`).join(""):'<p>尚未有品項</p>'; }
+  function adjust(id,delta) { if(!state.analysis) return; state.analysis.counts[id]=Math.max(0,(state.analysis.counts[id]||0)+delta); state.analysis.total=Object.values(state.analysis.counts).reduce((a,b)=>a+b,0); persistCurrent(); render(); setNotice("已更新數量並保存至目前日期。 "); }
+  function setDateStatus(message) { $("dateStatus").textContent=message; $("dateStatus").classList.add("show"); }
+  function addDays(amount) { const d=new Date(`${state.selectedDate}T12:00:00`); d.setDate(d.getDate()+amount); state.selectedDate=dateKey(d); $("dateInput").value=state.selectedDate; loadDate(); }
+  function saveDate() { if(!state.analysis) { setDateStatus("未有統計結果，請先分析訂單再保存。"); return; } state.selectedDate=$("dateInput").value||dateKey(); persistCurrent(); setDateStatus(`已完成保存：${state.selectedDate} 的便當數量。`); toast("已保存日期記錄"); }
+  function loadDate() { state.selectedDate=$("dateInput").value||dateKey(); const saved=state.records[state.selectedDate]; if(!saved) { $("orderText").value=""; state.input=""; state.analysis=null; render(); setDateStatus(`${state.selectedDate} 尚未有保存記錄。`); return; } state.input=saved.input; $("orderText").value=saved.input; state.analysis=saved.analysis; render(); setDateStatus(`已完成載入：${state.selectedDate} 的便當記錄。`); setNotice(`已載入 ${state.selectedDate} 的便當記錄。`); }
+  function customStatus(message) { $("customStatus").textContent=message; $("customStatus").classList.add("show"); setTimeout(()=>$("customStatus").classList.remove("show"),4500); }
+  function addBento() { const label=$("newBentoInput").value.trim(); if(!label) { customStatus("請先輸入便當名稱。"); return; } const id=`custom-${Date.now()}`; state.custom.push({id,label,aliases:[label]}); if(state.analysis) state.analysis.counts[id]=0; persistSettings(); $("newBentoInput").value=""; render(); customStatus(`已成功新增便當種類：${label}。請重新分析訂單。`); }
+  function addAlias() { const alias=$("newAliasInput").value.trim(), id=$("aliasTarget").value; if(!alias) { customStatus("請先輸入關鍵字或店員寫法。"); return; } state.aliases[id]=Array.from(new Set([...(state.aliases[id]||[]),alias])); persistSettings(); $("newAliasInput").value=""; const label=catalog().find(x=>x.id===id)?.label||"所選便當"; customStatus(`已成功加入關鍵字「${alias}」至 ${label}。英文大小寫不影響辨認。`); }
+  function deleteBento(id) { const item=state.custom.find(x=>x.id===id); if(!item || !confirm(`確定要刪除「${item.label}」嗎？相關關鍵字也會一併刪除。`)) return; state.custom=state.custom.filter(x=>x.id!==id); delete state.aliases[id]; if(state.analysis) delete state.analysis.counts[id]; persistSettings(); render(); customStatus(`已刪除便當種類：${item.label}。`); }
+  function reportRows() { if(!state.analysis) return []; return catalog().map((item,index)=>[index+1,item.label,state.analysis.counts[item.id]||0]); }
+  function reportHtml() { const a=state.analysis; const rows=reportRows().map(r=>`<tr><td>${r[0]}</td><td>${escapeHtml(r[1])}</td><td>${r[2]}</td></tr>`).join(""); const pickup=(a.pickupLines||[]).map(x=>`<tr><td>${x.pickupTime}</td><td>${x.group==="before"?"11:15 前取貨":"11:16 後取貨"}</td><td>${escapeHtml(catalog().find(i=>i.id===x.bentoId)?.label||x.bentoId)}</td><td>${x.quantity}</td></tr>`).join(""); const summary=encodeURIComponent(`Bento Counter｜${state.selectedDate}\n總數：${a.total} 個便當\n最早取貨：${a.earliestPickupTime||"未有"}`); return `<!doctype html><html><head><meta charset="utf-8"><title>Bento Counter 報表</title><style>body{font-family:Arial,"Noto Sans TC",sans-serif;color:#24342e;margin:28px}h1{color:#a63d2e}table{border-collapse:collapse;width:100%;margin:14px 0 26px}td,th{padding:9px;border:1px solid #e6d9cb;text-align:left}th{background:#fff1ea}button{position:fixed;right:24px;top:18px;background:#a63d2e;color:#fff;border:0;border-radius:10px;padding:10px 13px;font-weight:bold}@media print{button{display:none}}</style></head><body><button onclick="location.href='https://wa.me/?text=${summary}'">WhatsApp 傳送</button><h1>Bento Counter｜便當統計</h1><p>統計日期：${state.selectedDate}　最早取貨：${a.earliestPickupTime||"未有"}</p><h2>本日便當總數：${a.total} 個</h2><h2>便當明細</h2><table><thead><tr><th>序號</th><th>便當名稱</th><th>數量</th></tr></thead><tbody>${rows}</tbody></table><h2>取貨分組明細</h2><table><thead><tr><th>時間</th><th>分組</th><th>便當名稱</th><th>數量</th></tr></thead><tbody>${pickup||"<tr><td colspan=4>尚未讀取取貨時間</td></tr>"}</tbody></table></body></html>`; }
+  function exportPdf() { if(!state.analysis) { setNotice("請先分析訂單，才可以匯出每日統計。",true); return; } const win=window.open("","_blank"); if(!win) { setNotice("瀏覽器阻擋了報表預覽，請允許彈出視窗後再試。",true); return; } win.document.write(reportHtml()); win.document.close(); setNotice("PDF 報表預覽已開啟；可列印為 PDF，或按右上角 WhatsApp 傳送。 "); }
+  function exportExcel() { if(!state.analysis) { setNotice("請先分析訂單，才可以匯出每日統計。",true); return; } if(!window.XLSX) { setNotice("Excel 功能正在載入，請稍後再試。",true); return; } const a=state.analysis; const aoa=[["Bento Counter｜每日便當統計"],["統計日期",state.selectedDate],["本日便當總數",a.total],[],["便當名稱","數量"]]; reportRows().forEach(r=>aoa.push([r[1],r[2]])); aoa.push([], ["取貨分組明細"],["取貨時間","分組","便當名稱","數量"]); a.pickupLines.forEach(x=>aoa.push([x.pickupTime,x.group==="before"?"11:15 前取貨":"11:16 後取貨",catalog().find(i=>i.id===x.bentoId)?.label||x.bentoId,x.quantity])); const sheet=XLSX.utils.aoa_to_sheet(aoa); sheet["!cols"]=[{wch:14},{wch:18},{wch:52},{wch:10}]; const book=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(book,sheet,"每日統計"); XLSX.writeFile(book,`bento-counter-${state.selectedDate}.xlsx`); setNotice("Excel 報表已下載，便當名稱欄已預設加闊。 "); }
+  async function copyUrl() { try { await navigator.clipboard.writeText(location.href); toast("已複製目前網址，可貼到 WhatsApp 傳送。"); } catch { prompt("請複製以下網址：",location.href); } }
+  async function shareUrl() { try { if(navigator.share) await navigator.share({title:"Bento Counter｜便當統計",text:"請開啟 Bento Counter 便當統計",url:location.href}); else await copyUrl(); } catch (error) { if(error?.name!=="AbortError") toast("未能開啟分享，請改按複製網址。"); } }
+  function clearAll() { if(!confirm("確定清除本次輸入及最近統計嗎？")) return; $("orderText").value=""; state.input=""; state.analysis=null; localStorage.removeItem(STORAGE.last); render(); setNotice("已清除本次輸入與最近記錄。 "); }
+  function init() { $("dateInput").value=state.selectedDate; const last=safeJson(STORAGE.last,null); if(last) { state.input=last.input||""; state.analysis=last.analysis||null; state.selectedDate=last.date||state.selectedDate; $("dateInput").value=state.selectedDate; $("orderText").value=state.input; setNotice("已載入最近記錄。 "); } render();
+    $("orderText").addEventListener("input",render); $("analyzeBtn").addEventListener("click",analyze); $("clearBtn").addEventListener("click",clearAll); $("pasteBtn").addEventListener("click",async()=>{ try { $("orderText").value=await navigator.clipboard.readText(); render(); setNotice("已貼上文字，請按「分析訂單」確認數量。 "); } catch { setNotice("無法讀取剪貼簿，請手動貼上文字。",true); } });
+    $("saveDateBtn").addEventListener("click",saveDate); $("loadDateBtn").addEventListener("click",loadDate); $("previousDayBtn").addEventListener("click",()=>addDays(-1)); $("nextDayBtn").addEventListener("click",()=>addDays(1)); $("addBentoBtn").addEventListener("click",addBento); $("addAliasBtn").addEventListener("click",addAlias); $("pdfBtn").addEventListener("click",exportPdf); $("excelBtn").addEventListener("click",exportExcel); $("copyLinkBtn").addEventListener("click",copyUrl); $("shareLinkBtn").addEventListener("click",shareUrl);
+  }
+  init();
+})();
+</script>
+</body>
+</html>
