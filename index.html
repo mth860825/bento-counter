@@ -161,7 +161,7 @@
   function persistSettings() { localStorage.setItem(STORAGE.custom, JSON.stringify(state.custom)); localStorage.setItem(STORAGE.aliases, JSON.stringify(state.aliases)); }
   function quantityFrom(value) { const expression=String(value).replace(/\*/g,"").replace(/\s/g,""); if(!/^\d+(?:\+\d+)*$/.test(expression)) return 0; return expression.split("+").reduce((sum,n)=>sum+Number(n),0); }
   function parseTime(text) {
-    const match=String(text).match(/(?:T\s*\d+\s*@\s*)?(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)/i);
+    const match=String(text).match(/(?:T\s*\.?\s*\d+\s*@\s*)?(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)/i);
     if(!match) return null;
     let hour=Number(match[1]), minute=Number(match[2]||0); const ampm=match[3].toLowerCase().replace(/\./g,"");
     if(ampm==="pm" && hour<12) hour+=12; if(ampm==="am" && hour===12) hour=0;
@@ -178,7 +178,7 @@
   }
   function parseOrder(input) {
     const counts=Object.fromEntries(catalog().map(item=>[item.id,0])); const pickupLines=[]; const unrecognized=[]; let matched=0;
-    const sections=input.split(/(?=^\s*T\s*\d+\s*@)/gim).filter(Boolean);
+    const sections=input.split(/(?=^\s*T\s*\.?\s*\d+\s*@)/gim).filter(Boolean);
     const sourceSections=sections.length?sections:[input];
     for(const section of sourceSections) {
       const time=sectionTime(section);
